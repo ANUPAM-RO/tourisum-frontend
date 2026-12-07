@@ -1,4 +1,26 @@
-import type { SiteSettings } from '@/types';
+import type { BrochureSettings, SiteSettings } from '@/types';
+
+// Keep in step with DEFAULT_BROCHURE in backend/src/models/SiteSettings.ts.
+export const DEFAULT_BROCHURE: BrochureSettings = {
+  companyName: '',
+  logo: '',
+  website: '',
+  registrationNo: '',
+  primaryColor: '#1e4d8c',
+  accentColor: '#f59e0b',
+  coverServices: ['Sightseeing', 'Hotel', 'Transport', 'All Taxes', 'Meals'],
+  aboutTitle: 'Travel With Us',
+  aboutText: '',
+  aboutImage: '',
+  paymentPolicy: [],
+  cancellationPolicy: [],
+  terms: [],
+  guidelines: [],
+  bookingText: '',
+  bank: { accountName: '', accountNumber: '', accountType: 'Current Account', bankName: '', branch: '', ifsc: '', upiId: '', qrImage: '' },
+  thankYouText: 'Thank you for choosing us. We look forward to making your journey unforgettable!',
+  thankYouImages: [],
+};
 
 // Shown until the admin-managed settings load from the API (and if the API is unreachable).
 export const DEFAULT_SETTINGS: SiteSettings = {
@@ -26,6 +48,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     image: 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da',
   },
   social: { facebook: '', instagram: '', twitter: '', youtube: '' },
+  brochure: DEFAULT_BROCHURE,
 };
 
 /** Fills any missing fields from the defaults so the UI never renders `undefined`. */
@@ -37,6 +60,11 @@ export function withDefaults(settings?: Partial<SiteSettings> | null): SiteSetti
     contact: { ...DEFAULT_SETTINGS.contact, ...settings.contact },
     about: { ...DEFAULT_SETTINGS.about, ...settings.about },
     social: { ...DEFAULT_SETTINGS.social, ...settings.social },
+    brochure: {
+      ...DEFAULT_BROCHURE,
+      ...settings.brochure,
+      bank: { ...DEFAULT_BROCHURE.bank, ...settings.brochure?.bank },
+    },
     highlights: settings.highlights?.length ? settings.highlights : DEFAULT_SETTINGS.highlights,
   };
 }

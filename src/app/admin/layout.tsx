@@ -24,6 +24,7 @@ import {
   Compass,
   CalendarCheck,
   Star,
+  FileDown,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
@@ -36,6 +37,7 @@ const sidebarLinks = [
   { href: '/admin/places', label: 'Places', icon: MapPin },
   { href: '/admin/tours', label: 'Tours', icon: Compass },
   { href: '/admin/bookings', label: 'Bookings', icon: CalendarCheck },
+  { href: '/admin/quotations', label: 'Quotations & PDF', icon: FileDown },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },
   ...(SHOW_STAYS
     ? [
@@ -115,7 +117,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100%-8rem)]">
           {sidebarLinks.map((link) => {
-            const isActive = pathname === link.href;
+            const isActive = link.href === '/admin' ? pathname === link.href : pathname.startsWith(link.href);
             return (
               <Link
                 key={link.href}

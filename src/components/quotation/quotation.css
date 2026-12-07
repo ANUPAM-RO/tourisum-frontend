@@ -1,0 +1,1253 @@
+/*
+ * Quotation PDF — A4 print layout.
+ * Full-bleed sheets (.qd-sheet) are exactly one page; flowing sections (.qd-flow)
+ * break across as many pages as their content needs, with the header/footer rows
+ * of the table repeated on every printed page.
+ */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+.qd-root {
+  --qd-primary: #1e4d8c;
+  --qd-accent: #f59e0b;
+  --qd-ink: #1f2937;
+  --qd-muted: #6b7280;
+  --qd-tint: color-mix(in srgb, var(--qd-primary) 7%, white);
+  --qd-tint-2: color-mix(in srgb, var(--qd-primary) 14%, white);
+  --qd-deep: color-mix(in srgb, var(--qd-primary) 70%, black);
+  --qd-serif: var(--font-playfair), Georgia, 'Times New Roman', serif;
+  --qd-sans: var(--font-inter), 'Segoe UI', Arial, sans-serif;
+  font-family: var(--qd-sans);
+  color: var(--qd-ink);
+  font-size: 10.5pt;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10mm;
+}
+
+.qd-root,
+.qd-root * {
+  box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.qd-root img {
+  display: block;
+  max-width: none;
+}
+
+/* ---------- page containers ---------- */
+
+.qd-sheet {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.18);
+}
+
+.qd-flow {
+  width: 210mm;
+  min-height: 297mm;
+  background: #fff;
+  border-collapse: collapse;
+  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.18);
+}
+
+.qd-flow > thead > tr > td,
+.qd-flow > tfoot > tr > td,
+.qd-flow > tbody > tr > td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.qd-runhead {
+  height: 16mm;
+  padding: 0 16mm;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 8pt;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--qd-muted);
+  border-top: 2.2mm solid var(--qd-primary);
+}
+
+.qd-runhead strong {
+  color: var(--qd-primary);
+  letter-spacing: 0.14em;
+}
+
+.qd-runfoot {
+  height: 14mm;
+  margin: 0 16mm;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6mm;
+  font-size: 7.5pt;
+  color: var(--qd-muted);
+  border-top: 0.3mm solid #e5e7eb;
+}
+
+.qd-flow-body {
+  padding: 4mm 16mm 6mm;
+}
+
+/* ---------- shared bits ---------- */
+
+.qd-eyebrow {
+  font-size: 8.5pt;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--qd-accent);
+}
+
+.qd-h2 {
+  font-family: var(--qd-serif);
+  font-size: 26pt;
+  line-height: 1.1;
+  font-weight: 700;
+  color: var(--qd-primary);
+  margin: 1.5mm 0 0;
+}
+
+.qd-bar {
+  width: 18mm;
+  height: 1.2mm;
+  border-radius: 1mm;
+  background: var(--qd-accent);
+  margin: 3.5mm 0 7mm;
+}
+
+.qd-section {
+  margin-bottom: 10mm;
+}
+
+.qd-section + .qd-section {
+  margin-top: 2mm;
+}
+
+.qd-newpage {
+  break-before: page;
+}
+
+.qd-avoid {
+  break-inside: avoid;
+}
+
+/* A heading never ends a page on its own. */
+.qd-title {
+  break-inside: avoid;
+  break-after: avoid;
+}
+
+.qd-pre {
+  white-space: pre-line;
+}
+
+.qd-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.qd-list li {
+  position: relative;
+  padding-left: 6mm;
+  margin-bottom: 2.2mm;
+  break-inside: avoid;
+}
+
+.qd-list li::before {
+  content: '';
+  position: absolute;
+  left: 0.6mm;
+  top: 2.1mm;
+  width: 2mm;
+  height: 2mm;
+  border-radius: 50%;
+  background: var(--qd-accent);
+}
+
+.qd-numbered {
+  counter-reset: qd;
+}
+
+.qd-numbered li {
+  padding-left: 9mm;
+  counter-increment: qd;
+}
+
+.qd-numbered li::before {
+  content: counter(qd);
+  top: 0.2mm;
+  left: 0;
+  width: 6mm;
+  height: 6mm;
+  font-size: 7.5pt;
+  font-weight: 700;
+  color: #fff;
+  background: var(--qd-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- cover ---------- */
+
+.qd-cover-img,
+.qd-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qd-cover-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.08) 30%,
+    rgba(0, 0, 0, 0.12) 45%,
+    color-mix(in srgb, var(--qd-deep) 75%, transparent) 68%,
+    color-mix(in srgb, var(--qd-deep) 96%, transparent) 100%
+  );
+}
+
+.qd-cover-fallback {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--qd-primary) 60%, white), var(--qd-deep));
+}
+
+.qd-cover-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 13mm 14mm;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  color: #fff;
+}
+
+.qd-brand {
+  display: flex;
+  align-items: center;
+  gap: 3.5mm;
+}
+
+.qd-brand img {
+  max-height: 15mm;
+  max-width: 45mm;
+  object-fit: contain;
+}
+
+.qd-brand-name {
+  font-family: var(--qd-serif);
+  font-size: 15pt;
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+
+.qd-cover-meta {
+  text-align: right;
+  font-size: 8pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.7;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.qd-cover-meta strong {
+  display: block;
+  font-size: 10pt;
+  letter-spacing: 0.2em;
+  color: var(--qd-accent);
+}
+
+.qd-cover-center {
+  position: absolute;
+  top: 58mm;
+  left: 12mm;
+  right: 12mm;
+  text-align: center;
+  color: #fff;
+}
+
+.qd-cover-tagline {
+  font-family: var(--qd-serif);
+  font-style: italic;
+  font-size: 24pt;
+  color: var(--qd-accent);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.qd-cover-title {
+  font-family: var(--qd-serif);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  margin: 2mm 0 5mm;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+}
+
+.qd-cover-route {
+  display: inline-block;
+  font-size: 9.5pt;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  padding: 2.5mm 6mm;
+  border-top: 0.3mm solid rgba(255, 255, 255, 0.6);
+  border-bottom: 0.3mm solid rgba(255, 255, 255, 0.6);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+}
+
+.qd-cover-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  color: #fff;
+}
+
+.qd-cover-for {
+  text-align: center;
+  font-size: 9pt;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.9;
+  margin-bottom: 3mm;
+}
+
+.qd-cover-for strong {
+  font-family: var(--qd-serif);
+  font-size: 15pt;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  display: block;
+  opacity: 1;
+}
+
+.qd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 14mm;
+  border-radius: 3mm;
+  overflow: hidden;
+  /* Solid brand panel so the figures stay readable on any cover photo. */
+  background: linear-gradient(135deg, var(--qd-primary), var(--qd-deep));
+  border: 0.4mm solid color-mix(in srgb, var(--qd-accent) 55%, transparent);
+  box-shadow: 0 3mm 8mm rgba(0, 0, 0, 0.35);
+}
+
+.qd-stat {
+  padding: 4.5mm 3mm;
+  text-align: center;
+}
+
+.qd-stat + .qd-stat {
+  border-left: 0.3mm solid rgba(255, 255, 255, 0.18);
+}
+
+.qd-stat span {
+  display: block;
+  font-size: 7.5pt;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--qd-accent);
+}
+
+.qd-stat strong {
+  display: block;
+  font-family: var(--qd-serif);
+  font-size: 17pt;
+  line-height: 1.25;
+}
+
+.qd-stat em {
+  font-style: normal;
+  font-size: 8pt;
+  opacity: 0.85;
+}
+
+.qd-services {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2.5mm 6mm;
+  padding: 6mm 14mm;
+  font-size: 8.5pt;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.qd-services span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5mm;
+}
+
+.qd-services svg {
+  width: 3.8mm;
+  height: 3.8mm;
+  color: var(--qd-accent);
+}
+
+.qd-cover-foot {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2mm 8mm;
+  padding: 4mm 14mm;
+  background: var(--qd-primary);
+  font-size: 8.5pt;
+  letter-spacing: 0.06em;
+}
+
+.qd-cover-foot span,
+.qd-contact-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.8mm;
+}
+
+.qd-cover-foot svg,
+.qd-contact-line svg {
+  width: 3.5mm;
+  height: 3.5mm;
+}
+
+/* ---------- split image + text page ---------- */
+
+.qd-split {
+  display: grid;
+  grid-template-columns: 50% 50%;
+  height: 100%;
+}
+
+.qd-split-img {
+  position: relative;
+  height: 100%;
+}
+
+.qd-split-text {
+  background: var(--qd-tint);
+  padding: 30mm 13mm 16mm 12mm;
+  display: flex;
+  flex-direction: column;
+}
+
+.qd-big-title {
+  font-family: var(--qd-serif);
+  font-weight: 700;
+  color: var(--qd-primary);
+  line-height: 1;
+  margin: 2mm 0 4mm;
+  text-transform: uppercase;
+  word-break: break-word;
+}
+
+.qd-lead {
+  font-family: var(--qd-serif);
+  font-size: 13pt;
+  line-height: 1.45;
+  color: var(--qd-ink);
+  margin-bottom: 4mm;
+}
+
+/* ---------- about page ---------- */
+
+.qd-about-photo {
+  position: relative;
+  height: 118mm;
+}
+
+.qd-about-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.35));
+}
+
+.qd-about-band {
+  background: var(--qd-primary);
+  color: #fff;
+  padding: 11mm 16mm 12mm;
+}
+
+.qd-about-band .qd-h2 {
+  color: #fff;
+  font-size: 30pt;
+}
+
+.qd-about-band p {
+  margin: 0 0 3mm;
+  font-size: 10.5pt;
+  line-height: 1.65;
+  opacity: 0.95;
+}
+
+.qd-features {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5mm;
+  padding: 10mm 16mm;
+}
+
+.qd-feature {
+  display: flex;
+  align-items: center;
+  gap: 3.5mm;
+  padding: 4.5mm 5mm;
+  border-radius: 3mm;
+  background: var(--qd-tint);
+  font-weight: 600;
+  color: var(--qd-primary);
+}
+
+.qd-feature svg {
+  width: 6mm;
+  height: 6mm;
+  flex-shrink: 0;
+  color: var(--qd-accent);
+}
+
+/* ---------- tour details ---------- */
+
+.qd-details-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8mm;
+}
+
+.qd-details-for {
+  text-align: right;
+  font-size: 8.5pt;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--qd-muted);
+  padding-bottom: 7mm;
+}
+
+.qd-details-for strong {
+  display: block;
+  font-family: var(--qd-serif);
+  font-size: 16pt;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--qd-ink);
+}
+
+.qd-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3.5mm;
+}
+
+.qd-info {
+  display: flex;
+  gap: 3mm;
+  padding: 4mm;
+  border-radius: 2.5mm;
+  background: var(--qd-tint);
+  break-inside: avoid;
+}
+
+.qd-info svg {
+  width: 5mm;
+  height: 5mm;
+  flex-shrink: 0;
+  margin-top: 0.5mm;
+  color: var(--qd-primary);
+}
+
+.qd-info span {
+  display: block;
+  font-size: 7.5pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--qd-muted);
+}
+
+.qd-info strong {
+  display: block;
+  font-size: 10.5pt;
+  line-height: 1.35;
+}
+
+.qd-details-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 5mm;
+  margin-top: 6mm;
+  break-inside: avoid;
+}
+
+.qd-vehicle {
+  border: 0.3mm solid #e5e7eb;
+  border-radius: 3mm;
+  overflow: hidden;
+}
+
+.qd-vehicle-img {
+  position: relative;
+  height: 44mm;
+  background: var(--qd-tint);
+}
+
+.qd-vehicle-img img {
+  object-fit: cover;
+}
+
+.qd-vehicle-body {
+  padding: 4mm 5mm;
+}
+
+.qd-vehicle-body span,
+.qd-price span {
+  font-size: 7.5pt;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--qd-muted);
+}
+
+.qd-vehicle-body strong {
+  display: block;
+  font-family: var(--qd-serif);
+  font-size: 14pt;
+  color: var(--qd-primary);
+}
+
+.qd-vehicle-body p {
+  margin: 1mm 0 0;
+  font-size: 9pt;
+  color: var(--qd-muted);
+}
+
+.qd-price {
+  border-radius: 3mm;
+  padding: 7mm 6mm;
+  background: linear-gradient(145deg, var(--qd-primary), var(--qd-deep));
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.qd-price span {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.qd-price-amount {
+  font-family: var(--qd-serif);
+  font-size: 30pt;
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 1.5mm 0 0.5mm;
+}
+
+.qd-price-label {
+  font-size: 9pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--qd-accent);
+  font-weight: 700;
+}
+
+.qd-price-total {
+  margin-top: 4mm;
+  padding-top: 3.5mm;
+  border-top: 0.3mm solid rgba(255, 255, 255, 0.3);
+  font-size: 10pt;
+}
+
+.qd-price-total strong {
+  font-size: 13pt;
+}
+
+.qd-price-note {
+  margin-top: 2mm;
+  font-size: 8pt;
+  opacity: 0.85;
+}
+
+/* ---------- itinerary ---------- */
+
+.qd-days {
+  position: relative;
+}
+
+.qd-day {
+  display: grid;
+  grid-template-columns: 20mm 1fr;
+  gap: 5mm;
+  padding-bottom: 7mm;
+  position: relative;
+  break-inside: avoid;
+}
+
+.qd-day::before {
+  content: '';
+  position: absolute;
+  left: 10mm;
+  top: 20mm;
+  bottom: 0;
+  width: 0.4mm;
+  background: var(--qd-tint-2);
+}
+
+.qd-day:last-child::before {
+  display: none;
+}
+
+.qd-day-badge {
+  width: 20mm;
+  height: 20mm;
+  border-radius: 50%;
+  background: var(--qd-primary);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 1.5mm var(--qd-tint-2);
+  position: relative;
+  z-index: 1;
+}
+
+.qd-day-badge span {
+  font-size: 6.5pt;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.qd-day-badge strong {
+  font-family: var(--qd-serif);
+  font-size: 17pt;
+  line-height: 1;
+}
+
+.qd-day-card {
+  border-radius: 3mm;
+  background: #fff;
+  border: 0.3mm solid #e5e7eb;
+  overflow: hidden;
+}
+
+.qd-day-head {
+  padding: 4mm 5mm 0;
+}
+
+.qd-day-title {
+  font-family: var(--qd-serif);
+  font-size: 14pt;
+  font-weight: 700;
+  color: var(--qd-primary);
+  line-height: 1.25;
+  margin: 0;
+}
+
+.qd-day-text {
+  padding: 2.5mm 5mm 4mm;
+  font-size: 10pt;
+}
+
+.qd-day-text p {
+  margin: 0;
+}
+
+.qd-day-text .qd-list li {
+  margin-bottom: 1.4mm;
+}
+
+.qd-day-imgs {
+  display: grid;
+  gap: 1.5mm;
+  padding: 0 5mm 4mm;
+}
+
+.qd-day-imgs.n1 {
+  grid-template-columns: 1fr;
+}
+
+.qd-day-imgs.n2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.qd-day-imgs.n3 {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+
+.qd-day-imgs img {
+  width: 100%;
+  height: 46mm;
+  object-fit: cover;
+  border-radius: 2mm;
+}
+
+.qd-day-imgs.n1 img {
+  height: 58mm;
+}
+
+.qd-day-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2mm 6mm;
+  padding: 3mm 5mm;
+  background: var(--qd-tint);
+  font-size: 8.5pt;
+  color: var(--qd-primary);
+}
+
+.qd-day-foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5mm;
+}
+
+.qd-day-foot svg {
+  width: 3.6mm;
+  height: 3.6mm;
+}
+
+/* ---------- hotels ---------- */
+
+.qd-hotels {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5mm;
+  align-items: start;
+}
+
+.qd-hotel {
+  border-radius: 3mm;
+  overflow: hidden;
+  border: 0.3mm solid #e5e7eb;
+  break-inside: avoid;
+}
+
+.qd-hotel-img {
+  position: relative;
+  height: 48mm;
+  background: var(--qd-tint);
+}
+
+.qd-hotel-nights {
+  position: absolute;
+  top: 3mm;
+  right: 3mm;
+  padding: 1mm 3mm;
+  border-radius: 10mm;
+  background: var(--qd-accent);
+  color: #fff;
+  font-size: 7.5pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.qd-hotel-body {
+  padding: 3.5mm 4.5mm 4mm;
+}
+
+.qd-hotel-body strong {
+  display: block;
+  font-family: var(--qd-serif);
+  font-size: 13pt;
+  color: var(--qd-ink);
+  line-height: 1.25;
+}
+
+.qd-stars {
+  display: flex;
+  gap: 0.6mm;
+  margin: 1mm 0;
+}
+
+.qd-stars svg {
+  width: 3.4mm;
+  height: 3.4mm;
+  color: var(--qd-accent);
+  fill: var(--qd-accent);
+}
+
+.qd-hotel-body p {
+  margin: 0;
+  font-size: 8.5pt;
+  color: var(--qd-muted);
+  display: flex;
+  align-items: center;
+  gap: 1.2mm;
+}
+
+.qd-hotel-body p svg {
+  width: 3.2mm;
+  height: 3.2mm;
+}
+
+/* ---------- inclusions / exclusions ---------- */
+
+.qd-inex {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6mm;
+}
+
+.qd-inex-col {
+  border-radius: 3mm;
+  overflow: hidden;
+  border: 0.3mm solid #e5e7eb;
+  break-inside: avoid;
+}
+
+.qd-inex-head {
+  padding: 3.5mm 5mm;
+  font-weight: 700;
+  font-size: 10pt;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+}
+
+.qd-inex-head svg {
+  width: 4.5mm;
+  height: 4.5mm;
+}
+
+.qd-inex-col.in .qd-inex-head {
+  background: #0f8a5f;
+}
+
+.qd-inex-col.ex .qd-inex-head {
+  background: #c2410c;
+}
+
+.qd-inex ul {
+  list-style: none;
+  margin: 0;
+  padding: 4mm 5mm 2mm;
+}
+
+.qd-inex li {
+  display: flex;
+  gap: 2.5mm;
+  margin-bottom: 2.4mm;
+  font-size: 9.5pt;
+  line-height: 1.45;
+}
+
+.qd-inex li svg {
+  width: 4mm;
+  height: 4mm;
+  flex-shrink: 0;
+  margin-top: 0.6mm;
+}
+
+.qd-inex-col.in li svg {
+  color: #0f8a5f;
+}
+
+.qd-inex-col.ex li svg {
+  color: #c2410c;
+}
+
+/* ---------- sights ---------- */
+
+.qd-sights {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4mm;
+}
+
+.qd-sight {
+  position: relative;
+  height: 52mm;
+  border-radius: 3mm;
+  overflow: hidden;
+  background: var(--qd-tint);
+  break-inside: avoid;
+}
+
+.qd-sight figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8mm 3mm 3mm;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.75));
+  color: #fff;
+  font-size: 8.5pt;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+/* ---------- policies, bank ---------- */
+
+.qd-cards-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6mm;
+}
+
+.qd-card {
+  border-radius: 3mm;
+  padding: 5mm 5.5mm 3mm;
+  background: var(--qd-tint);
+  break-inside: avoid;
+}
+
+.qd-card h3 {
+  margin: 0 0 3.5mm;
+  font-size: 10pt;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--qd-primary);
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+}
+
+.qd-card h3 svg {
+  width: 4.5mm;
+  height: 4.5mm;
+  color: var(--qd-accent);
+}
+
+.qd-card .qd-list li {
+  font-size: 9.5pt;
+}
+
+.qd-small-list li {
+  font-size: 9.5pt;
+  text-align: justify;
+}
+
+.qd-bank {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6mm;
+  align-items: center;
+  margin-top: 5mm;
+  padding: 6mm;
+  border-radius: 3mm;
+  border: 0.4mm solid var(--qd-tint-2);
+  background: linear-gradient(135deg, #fff, var(--qd-tint));
+  break-inside: avoid;
+}
+
+.qd-bank table {
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+
+.qd-bank td {
+  padding: 1.3mm 0;
+  vertical-align: top;
+}
+
+.qd-bank td:first-child {
+  width: 38mm;
+  color: var(--qd-muted);
+  font-size: 8pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding-top: 1.8mm;
+}
+
+.qd-bank td:last-child {
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.qd-qr {
+  text-align: center;
+  font-size: 7.5pt;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--qd-muted);
+}
+
+.qd-qr img {
+  width: 36mm;
+  height: 36mm;
+  object-fit: contain;
+  margin-bottom: 1.5mm;
+  background: #fff;
+  border-radius: 2mm;
+  padding: 1.5mm;
+}
+
+/* ---------- closing page ---------- */
+
+.qd-close-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--qd-deep) 55%, transparent), color-mix(in srgb, var(--qd-deep) 92%, transparent));
+}
+
+.qd-close {
+  position: absolute;
+  inset: 0;
+  padding: 22mm 16mm 16mm;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+}
+
+.qd-thanks {
+  font-family: var(--qd-serif);
+  font-size: 54pt;
+  font-weight: 700;
+  line-height: 1;
+  margin: 2mm 0 4mm;
+}
+
+.qd-thanks em {
+  color: var(--qd-accent);
+}
+
+.qd-close p {
+  font-size: 11pt;
+  max-width: 140mm;
+  opacity: 0.95;
+  margin: 0;
+}
+
+.qd-collage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3mm;
+  margin: 10mm 0;
+}
+
+.qd-collage img {
+  width: 100%;
+  height: 40mm;
+  object-fit: cover;
+  border-radius: 2.5mm;
+  border: 0.8mm solid rgba(255, 255, 255, 0.85);
+}
+
+.qd-contact-card {
+  margin-top: auto;
+  border-radius: 4mm;
+  background: #fff;
+  color: var(--qd-ink);
+  padding: 7mm 8mm;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4mm 8mm;
+}
+
+.qd-contact-card h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: var(--qd-serif);
+  font-size: 18pt;
+  color: var(--qd-primary);
+}
+
+.qd-contact-card .qd-contact-line {
+  font-size: 9.5pt;
+  align-items: flex-start;
+}
+
+.qd-contact-card .qd-contact-line svg {
+  color: var(--qd-accent);
+  margin-top: 0.6mm;
+  flex-shrink: 0;
+}
+
+.qd-contact-card small {
+  display: block;
+  font-size: 7pt;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--qd-muted);
+}
+
+/* ---------- screen toolbar (never printed) ---------- */
+
+.qd-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e5e7eb;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .qd-no-print {
+    display: none !important;
+  }
+
+  .qd-page-bg,
+  .qd-page-bg > * {
+    background: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .qd-root {
+    gap: 0;
+    display: block;
+  }
+
+  .qd-sheet,
+  .qd-flow {
+    box-shadow: none;
+    margin: 0;
+  }
+
+  /* 0.5mm short of the page so rounding never spills a blank page. */
+  .qd-sheet {
+    height: 296.5mm;
+    break-after: page;
+  }
+
+  .qd-flow {
+    min-height: 0;
+    break-after: page;
+  }
+
+  .qd-root > :last-child {
+    break-after: auto;
+  }
+}

@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle, Edit, Eye, Loader2, Plus, Search, Star, Trash2, XCircle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { CheckCircle, Edit, Eye, FileDown, Loader2, Plus, Search, Star, Trash2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import IconAction from '@/components/admin/IconAction';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
@@ -114,6 +116,7 @@ export default function AdminToursPage() {
   const [saving, setSaving] = useState(false);
   const [placeFilter, setPlaceFilter] = useState('');
   const { data: allPlaces = [] } = useMapPlaces();
+  const router = useRouter();
 
   const load = async () => {
     try {
@@ -443,10 +446,11 @@ export default function AdminToursPage() {
                           </button>
                         </td>
                         <td className="py-4 px-6">
-                          <div className="flex gap-2">
-                            <Button variant="ghost" size="icon" onClick={() => window.open(`/tours/${t.slug}`, '_blank')} aria-label="View"><Eye className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" onClick={() => openEdit(t)} aria-label="Edit"><Edit className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" className="text-red-600" onClick={() => handleDelete(t)} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button>
+                          <div className="flex gap-1">
+                            <IconAction label="View on website" onClick={() => window.open(`/tours/${t.slug}`, '_blank')}><Eye /></IconAction>
+                            <IconAction label="Create PDF quotation" onClick={() => router.push(`/admin/quotations/new?tour=${t._id}`)}><FileDown /></IconAction>
+                            <IconAction label="Edit tour" onClick={() => openEdit(t)}><Edit /></IconAction>
+                            <IconAction label="Delete" danger onClick={() => handleDelete(t)}><Trash2 /></IconAction>
                           </div>
                         </td>
                       </tr>

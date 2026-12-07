@@ -133,7 +133,7 @@ export default function AdminDashboardPage() {
                         <div className="h-9 w-16 bg-gray-100 animate-pulse rounded mt-1" />
                       ) : (
                         <p className="text-3xl font-bold">
-                          {stats ? stats[stat.key].toLocaleString() : '—'}
+                          {typeof stats?.[stat.key] === 'number' ? stats[stat.key].toLocaleString() : '—'}
                         </p>
                       )}
                     </div>

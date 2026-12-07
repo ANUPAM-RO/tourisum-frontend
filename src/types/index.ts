@@ -465,7 +465,124 @@ export interface SiteSettings {
     twitter: string;
     youtube: string;
   };
+  brochure: BrochureSettings;
 }
+
+/** Company branding and standard text printed on every quotation PDF (admin → Settings → PDF Brochure). */
+export interface BrochureSettings {
+  /** Falls back to the site name when empty. */
+  companyName: string;
+  logo: string;
+  website: string;
+  registrationNo: string;
+  primaryColor: string;
+  accentColor: string;
+  coverServices: string[];
+  aboutTitle: string;
+  aboutText: string;
+  aboutImage: string;
+  paymentPolicy: string[];
+  cancellationPolicy: string[];
+  terms: string[];
+  guidelines: string[];
+  bookingText: string;
+  bank: {
+    accountName: string;
+    accountNumber: string;
+    accountType: string;
+    bankName: string;
+    branch: string;
+    ifsc: string;
+    upiId: string;
+    qrImage: string;
+  };
+  thankYouText: string;
+  thankYouImages: string[];
+}
+
+export type QuotationStatus = 'draft' | 'sent' | 'confirmed' | 'cancelled';
+
+export interface QuotationDay {
+  title: string;
+  description: string;
+  images: string[];
+  stay: string;
+  meals: string[];
+}
+
+export interface QuotationHotel {
+  name: string;
+  location: string;
+  image: string;
+  starRating: number;
+  nights: number;
+  roomType: string;
+}
+
+export interface QuotationSight {
+  name: string;
+  image: string;
+}
+
+export interface QuotationSections {
+  intro: boolean;
+  about: boolean;
+  hotels: boolean;
+  sights: boolean;
+  policies: boolean;
+  terms: boolean;
+  guidelines: boolean;
+  bank: boolean;
+}
+
+/** A personalised tour quotation for one customer, printed as a branded PDF. */
+export interface Quotation {
+  _id: string;
+  quoteNumber: string;
+  shareToken: string;
+  status: QuotationStatus;
+  tour: string | null;
+  title: string;
+  tagline: string;
+  route: string;
+  coverImage: string;
+  durationDays: number;
+  durationNights: number;
+  hotelCategory: string;
+  price: number;
+  priceLabel: string;
+  totalPrice: number | null;
+  priceNote: string;
+  guest: {
+    name: string;
+    phone: string;
+    email: string;
+    adults: number;
+    children: number;
+    rooms: string;
+    mealPlan: string;
+    pickup: string;
+    drop: string;
+    travelDate: string;
+  };
+  vehicle: { name: string; image: string; description: string };
+  intro: { title: string; text: string; image: string };
+  days: QuotationDay[];
+  hotels: QuotationHotel[];
+  sights: QuotationSight[];
+  inclusions: string[];
+  exclusions: string[];
+  /** Empty = use the company default from Settings. */
+  paymentPolicy: string[];
+  cancellationPolicy: string[];
+  terms: string[];
+  guidelines: string[];
+  sections: QuotationSections;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type QuotationInput = Omit<Quotation, '_id' | 'quoteNumber' | 'shareToken' | 'createdAt' | 'updatedAt'>;
 
 /** Lightweight place used for map pins (`GET /places/map`). */
 export interface MapPlace {
