@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Download, Loader2, MessageCircle, Plus, Save, Trash2, Wand2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Download, ExternalLink, Loader2, MessageCircle, Plus, Save, Trash2, Wand2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ImageField, ImageListField } from '@/components/admin/ImageField';
+import { downloadQuotationPdf } from '@/lib/downloadPdf';
 import QuotationDocument from '@/components/quotation/QuotationDocument';
 import { useSiteSettings } from '@/lib/hooks';
 import quotationService, { quotationLink } from '@/services/quotationService';
@@ -145,6 +146,7 @@ export default function QuotationEditorPage() {
   const [tours, setTours] = useState<Tour[]>([]);
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     tourService.getAllAdmin().then((r) => {
@@ -213,7 +215,21 @@ export default function QuotationEditorPage() {
     else tab.close();
   };
 
-  const downloadPdf = () => saveThenOpen((q) => quotationLink(q.shareToken, true));
+  /** Saves first so the PDF includes the latest edits, then downloads it. */
+  const viewPage = () => saveThenOpen((q) => quotationLink(q.shareToken));
+
+  const downloadPdf = async () => {
+    const q = await save();
+    if (!q) return;
+    setDownloading(true);
+    try {
+      await downloadQuotationPdf(q.shareToken);
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const copyLink = async () => {
     const q = await save();
@@ -256,11 +272,15 @@ export default function QuotationEditorPage() {
           <select value={form.status} onChange={(e) => set('status', e.target.value as QuotationStatus)} className="h-9 rounded-md border border-input bg-transparent px-3 text-sm" aria-label="Status">
             <option value="draft">Draft</option><option value="sent">Sent</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option>
           </select>
+          <Button variant="outline" onClick={viewPage} disabled={saving}><ExternalLink className="h-4 w-4 mr-2" />View page</Button>
           <Button variant="outline" onClick={copyLink} disabled={saving}><Copy className="h-4 w-4 mr-2" />Copy link</Button>
           <Button variant="outline" onClick={sendWhatsApp} disabled={saving || !form.guest.phone.trim()} title={form.guest.phone.trim() ? '' : 'Add the guest phone number first'}>
             <MessageCircle className="h-4 w-4 mr-2" />WhatsApp guest
           </Button>
-          <Button variant="outline" onClick={downloadPdf} disabled={saving}><Download className="h-4 w-4 mr-2" />Download PDF</Button>
+          <Button variant="outline" onClick={downloadPdf} disabled={saving || downloading}>
+            {downloading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
+            {downloading ? 'Preparing PDF…' : 'Download PDF'}
+          </Button>
           <Button onClick={save} disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}Save
           </Button>

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Copy, CopyPlus, Download, Edit, FileText, Loader2, Plus, Search, Trash2 } from 'lucide-react';
+import { Copy, CopyPlus, Download, Edit, ExternalLink, FileText, Loader2, Plus, Search, Trash2 } from 'lucide-react';
+import { downloadQuotationPdf } from '@/lib/downloadPdf';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import IconAction from '@/components/admin/IconAction';
@@ -25,6 +26,7 @@ export default function AdminQuotationsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<QuotationStatus | 'all'>('all');
+  const [downloading, setDownloading] = useState<string | null>(null);
 
   const load = async () => {
     try {
@@ -60,6 +62,17 @@ export default function AdminQuotationsPage() {
       load();
     } catch {
       toast.error('Failed to delete');
+    }
+  };
+
+  const download = async (q: Quotation) => {
+    setDownloading(q._id);
+    try {
+      await downloadQuotationPdf(q.shareToken);
+    } catch (error: any) {
+      toast.error(error.message);
+    } finally {
+      setDownloading(null);
     }
   };
 
@@ -135,7 +148,10 @@ export default function AdminQuotationsPage() {
                       <td className="py-4 px-6 text-sm text-gray-500">{new Date(q.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</td>
                       <td className="py-4 px-6">
                         <div className="flex gap-1">
-                          <IconAction label="Download PDF" onClick={() => window.open(quotationLink(q.shareToken, true), '_blank')}><Download /></IconAction>
+                          <IconAction label={downloading === q._id ? 'Preparing PDF…' : 'Download PDF'} disabled={downloading === q._id} onClick={() => download(q)}>
+                            {downloading === q._id ? <Loader2 className="animate-spin" /> : <Download />}
+                          </IconAction>
+                          <IconAction label="View customer page" onClick={() => window.open(quotationLink(q.shareToken), '_blank')}><ExternalLink /></IconAction>
                           <IconAction label="Copy customer link" onClick={() => copyLink(q)}><Copy /></IconAction>
                           <IconAction label="Edit quotation" href={`/admin/quotations/${q._id}`}><Edit /></IconAction>
                           <IconAction label="Duplicate for another guest" onClick={() => duplicate(q)}><CopyPlus /></IconAction>

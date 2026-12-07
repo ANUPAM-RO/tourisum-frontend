@@ -1217,6 +1217,11 @@
     display: none !important;
   }
 
+  /* The on-screen fit-to-phone zoom never applies to the PDF. */
+  .qd-zoom {
+    zoom: 1 !important;
+  }
+
   .qd-page-bg,
   .qd-page-bg > * {
     background: none !important;

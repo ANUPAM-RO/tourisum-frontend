@@ -39,8 +39,8 @@ export const quotationService = {
   },
 };
 
-/** Customer-facing link to the quotation; `print` opens the browser's Save-as-PDF dialog. */
-export const quotationLink = (token: string, print = false) =>
-  `${typeof window !== 'undefined' ? window.location.origin : ''}/quotation/${token}${print ? '?print=1' : ''}`;
+/** Customer-facing link to the quotation page. */
+export const quotationLink = (token: string) =>
+  `${typeof window !== 'undefined' ? window.location.origin : ''}/quotation/${token}`;
 
 export default quotationService;
