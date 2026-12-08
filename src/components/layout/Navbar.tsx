@@ -46,7 +46,7 @@ const Navbar = () => {
   const [searchFocused, setSearchFocused] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isAuthenticated, isAdmin, loading, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, isStaff, loading, logout } = useAuth();
   const { settings } = useSiteSettings();
 
   const isHomePage = pathname === '/';
@@ -183,7 +183,7 @@ const Navbar = () => {
                   </button>
                 </Link>
 
-                {isAdmin && (
+                {isStaff && (
                   <Link href="/admin">
                     <span
                       className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
@@ -192,7 +192,7 @@ const Navbar = () => {
                           : 'border-purple-200 text-purple-700 bg-purple-50 hover:bg-purple-100'
                       }`}
                     >
-                      Admin
+                      {isAdmin ? 'Admin' : 'Dashboard'}
                     </span>
                   </Link>
                 )}
@@ -351,13 +351,13 @@ const Navbar = () => {
                     >
                       <Heart className="h-4 w-4" /> Favorites
                     </Link>
-                    {isAdmin && (
+                    {isStaff && (
                       <Link
                         href="/admin"
                         onClick={() => setIsOpen(false)}
                         className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-purple-700 hover:bg-purple-50 transition-colors"
                       >
-                        Admin Dashboard
+                        {isAdmin ? 'Admin Dashboard' : 'My Dashboard'}
                       </Link>
                     )}
                     <button

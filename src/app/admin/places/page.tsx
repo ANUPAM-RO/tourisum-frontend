@@ -20,13 +20,20 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/api';
+import { oversizeMessage } from '@/lib/uploadLimits';
 import { formatRating } from '@/lib/utils';
 
 const CATEGORIES = ['Hill Station', 'Beach', 'Heritage', 'Wildlife', 'Religious', 'Adventure', 'Honeymoon', 'Family Trip'];
 
+/** The client a tour or place belongs to, for the super admin's list; null for the site's own. */
+const ownerName = (o: unknown) => (o && typeof o === 'object' ? ((o as { companyName?: string; name?: string }).companyName || (o as { name?: string }).name || 'Client') : null);
+
 interface PlaceItem {
   _id: string;
+  /** The owning client (super admin's list); null for the site's own. */
+  owner?: unknown;
   name: string;
   slug: string;
   state: any;
@@ -88,6 +95,7 @@ const emptyPlace = {
 };
 
 export default function AdminPlacesPage() {
+  const { isClient } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPlace, setEditingPlace] = useState<PlaceItem | null>(null);
@@ -109,7 +117,8 @@ export default function AdminPlacesPage() {
   const fetchData = async () => {
     try {
       const [placesRes, statesRes, citiesRes] = await Promise.all([
-        api.get('/places?limit=100'),
+        // Every place this account manages, drafts included: a client only their own.
+        api.get('/places/admin/all'),
         api.get('/states?limit=50'),
         api.get('/cities?limit=100'),
       ]);
@@ -128,8 +137,10 @@ export default function AdminPlacesPage() {
     input.accept = 'image/*';
     input.multiple = true;
     input.onchange = async (e: any) => {
-      const files = Array.from(e.target.files);
+      const files = Array.from(e.target.files) as File[];
       if (!files.length) return;
+      const tooBig = oversizeMessage(files);
+      if (tooBig) { toast.error(tooBig); return; }
       setUploading(true);
       try {
         const fd = new FormData();
@@ -140,7 +151,7 @@ export default function AdminPlacesPage() {
           setFormData({ ...formData, images: [...formData.images, ...urls] });
           toast.success(`${urls.length} images uploaded!`);
         }
-      } catch { toast.error('Upload failed'); }
+      } catch (error: any) { toast.error(error.response?.data?.message || 'Upload failed'); }
       finally { setUploading(false); }
     };
     input.click();
@@ -622,7 +633,11 @@ export default function AdminPlacesPage() {
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
                           {place.images?.[0] && <img src={place.images[0]} alt="" className="w-10 h-10 rounded-lg object-cover" />}
-                          <div><p className="font-medium">{place.name}</p><p className="text-sm text-gray-500">{place.slug}</p></div>
+                          <div>
+                            <p className="font-medium">{place.name}</p>
+                            <p className="text-sm text-gray-500">{place.slug}</p>
+                            {!isClient && ownerName(place.owner) && <span className="mt-0.5 inline-block rounded bg-blue-50 px-1.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">{ownerName(place.owner)}</span>}
+                          </div>
                         </div>
                       </td>
                       <td className="py-4 px-6">
@@ -643,7 +658,8 @@ export default function AdminPlacesPage() {
                       </td>
                       <td className="py-4 px-6">
                         <div className="flex gap-2">
-                          <Button variant="ghost" size="icon" onClick={() => window.open(`/places/${place.slug}`, '_blank')}><Eye className="h-4 w-4" /></Button>
+                          {/* A client's places are private: only the site's own places have a public page. */}
+                          {!place.owner && <Button variant="ghost" size="icon" onClick={() => window.open(`/places/${place.slug}`, '_blank')}><Eye className="h-4 w-4" /></Button>}
                           <Button variant="ghost" size="icon" onClick={() => handleEdit(place)}><Edit className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" className="text-red-600" onClick={() => handleDelete(place._id)}><Trash2 className="h-4 w-4" /></Button>
                         </div>

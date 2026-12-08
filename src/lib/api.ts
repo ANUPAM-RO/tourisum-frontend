@@ -30,7 +30,9 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const isAuthEndpoint = error.config?.url?.includes('/auth/login') || error.config?.url?.includes('/auth/register');
-    if (error.response?.status === 401 && !isAuthEndpoint) {
+    // Signed out, password changed elsewhere, or a client account the super admin deactivated.
+    const disabled = error.response?.status === 403 && error.response?.data?.code === 'ACCOUNT_DISABLED';
+    if ((error.response?.status === 401 || disabled) && !isAuthEndpoint) {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('token');
         localStorage.removeItem('user');

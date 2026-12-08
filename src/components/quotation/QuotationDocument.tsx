@@ -32,6 +32,18 @@ export const nightsDays = (q: Pick<Quotation, 'durationDays' | 'durationNights'>
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const nonEmpty = (items: string[] | undefined) => (items ?? []).map((s) => s.trim()).filter(Boolean);
 
+/** A hotel's map link, only if it is a plain http(s) URL, so a typo or script URL never becomes a link. */
+const safeMapLink = (url: string | undefined) => {
+  const u = url?.trim();
+  if (!u) return undefined;
+  try {
+    const parsed = new URL(u);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /** Several lines become bullets; a single paragraph stays a paragraph. */
 function RichText({ text }: { text: string }) {
   const lines = text.split('\n').map((l) => l.replace(/^\s*[-•*➢]\s*/, '').trim()).filter(Boolean);
@@ -318,6 +330,11 @@ export default function QuotationDocument({ quotation: q, settings }: { quotatio
                       <Stars n={h.starRating} />
                       {h.location && <p><MapPin />{h.location}</p>}
                       {h.roomType && <p><BedDouble />{h.roomType}</p>}
+                      {safeMapLink(h.googleMapLink) && (
+                        <a className="qd-hotel-map" href={safeMapLink(h.googleMapLink)} target="_blank" rel="noopener noreferrer">
+                          <MapPin />View on Google Maps
+                        </a>
+                      )}
                     </div>
                   </div>
                 ))}

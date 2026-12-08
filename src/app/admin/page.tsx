@@ -27,6 +27,8 @@ import { toast } from 'sonner';
 import adminService, { DashboardStats } from '@/services/adminService';
 import api from '@/lib/api';
 import { SHOW_STAYS } from '@/lib/features';
+import { useAuth } from '@/context/AuthContext';
+import QuotationDashboardView from '@/components/dashboard/QuotationDashboardView';
 
 const statConfig = [
   { key: 'states' as keyof DashboardStats, label: 'Total States', icon: MapPin, color: 'from-blue-500 to-cyan-500' },
@@ -52,7 +54,13 @@ interface RecentItem {
   createdAt: string;
 }
 
+/** Clients get their own quotation dashboard; the super admin gets the site overview. */
 export default function AdminDashboardPage() {
+  const { isClient } = useAuth();
+  return isClient ? <QuotationDashboardView /> : <SuperAdminDashboard />;
+}
+
+function SuperAdminDashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loadingStats, setLoadingStats] = useState(true);
   const [recentItems, setRecentItems] = useState<RecentItem[]>([]);
@@ -115,6 +123,12 @@ export default function AdminDashboardPage() {
           <p className="text-gray-500">Welcome back! Here's what's happening with your tourism platform.</p>
         </div>
 
+        {/* Quotations across all clients */}
+        <div className="mb-10">
+          <QuotationDashboardView embedded />
+        </div>
+
+        <h2 className="mb-4 text-xl font-bold">Website</h2>
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           {statConfig.map((stat, index) => (

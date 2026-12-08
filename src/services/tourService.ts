@@ -30,8 +30,15 @@ export const tourService = {
     return response.data;
   },
 
-  getAllAdmin: async () => {
-    const response = await api.get<ApiResponse<Tour[]>>('/tours/admin/all');
+  /** Tours to manage: a client's own; the super admin every tour (or one client's with client=). */
+  getAllAdmin: async (client?: string) => {
+    const response = await api.get<ApiResponse<Tour[]>>('/tours/admin/all', { params: client ? { client } : undefined });
+    return response.data;
+  },
+
+  /** Tours a quotation can start from: a client's own (mine) plus the site's published tours. */
+  getTemplates: async () => {
+    const response = await api.get<ApiResponse<Tour[]>>('/tours/admin/templates');
     return response.data;
   },
 

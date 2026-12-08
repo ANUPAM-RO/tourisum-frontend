@@ -25,29 +25,39 @@ import {
   CalendarCheck,
   Star,
   FileDown,
+  Briefcase,
+  FolderOpen,
+  History,
+  Palette,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { SHOW_STAYS } from '@/lib/features';
+import { allowed, canOpen, type Audience } from '@/lib/permissions';
 
-const sidebarLinks = [
-  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/admin/states', label: 'States', icon: MapPin },
-  { href: '/admin/cities', label: 'Cities', icon: Building2 },
-  { href: '/admin/places', label: 'Places', icon: MapPin },
-  { href: '/admin/tours', label: 'Tours', icon: Compass },
-  { href: '/admin/bookings', label: 'Bookings', icon: CalendarCheck },
-  { href: '/admin/quotations', label: 'Quotations & PDF', icon: FileDown },
-  { href: '/admin/reviews', label: 'Reviews', icon: Star },
+/** The menu; each entry shows only to the accounts its audience allows (see lib/permissions). */
+const sidebarLinks: { href: string; label: string; icon: React.ElementType; audience: Audience; group?: string }[] = [
+  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard, audience: 'all' },
+  { href: '/admin/quotations', label: 'Quotations & PDF', icon: FileDown, audience: 'all', group: 'Quotations' },
+  { href: '/admin/files', label: 'Images & Files', icon: FolderOpen, audience: 'all', group: 'Quotations' },
+  { href: '/admin/activity', label: 'Activity', icon: History, audience: 'all', group: 'Quotations' },
+  { href: '/admin/brand', label: 'My Brand', icon: Palette, audience: 'client', group: 'Quotations' },
+  { href: '/admin/states', label: 'States', icon: MapPin, audience: 'admin', group: 'Website' },
+  { href: '/admin/cities', label: 'Cities', icon: Building2, audience: 'admin', group: 'Website' },
+  { href: '/admin/places', label: 'Places', icon: MapPin, audience: 'website', group: 'Website' },
+  { href: '/admin/tours', label: 'Tours', icon: Compass, audience: 'website', group: 'Website' },
+  { href: '/admin/reviews', label: 'Reviews', icon: Star, audience: 'admin', group: 'Website' },
   ...(SHOW_STAYS
     ? [
-        { href: '/admin/hotels', label: 'Hotels', icon: Hotel },
-        { href: '/admin/restaurants', label: 'Restaurants', icon: UtensilsCrossed },
+        { href: '/admin/hotels', label: 'Hotels', icon: Hotel, audience: 'admin' as Audience, group: 'Website' },
+        { href: '/admin/restaurants', label: 'Restaurants', icon: UtensilsCrossed, audience: 'admin' as Audience, group: 'Website' },
       ]
     : []),
-  { href: '/admin/users', label: 'Users', icon: Users },
-  { href: '/admin/uploads', label: 'Gallery', icon: Image },
-  { href: '/admin/settings', label: 'Settings', icon: Settings },
+  { href: '/admin/clients', label: 'Clients', icon: Briefcase, audience: 'admin', group: 'Administration' },
+  { href: '/admin/bookings', label: 'Bookings', icon: CalendarCheck, audience: 'admin', group: 'Administration' },
+  { href: '/admin/users', label: 'Users', icon: Users, audience: 'admin', group: 'Administration' },
+  { href: '/admin/uploads', label: 'Gallery', icon: Image, audience: 'admin', group: 'Administration' },
+  { href: '/admin/settings', label: 'Settings', icon: Settings, audience: 'admin', group: 'Administration' },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -55,13 +65,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isAuthenticated, isAdmin, loading, logout } = useAuth();
+  const { user, isAuthenticated, isStaff, isClient, loading, logout } = useAuth();
+  const links = sidebarLinks.filter((l) => allowed(user, l.audience));
+  const mayOpen = canOpen(user, pathname);
 
   useEffect(() => {
-    if (!loading && (!isAuthenticated || !isAdmin)) {
-      router.push('/auth/login');
-    }
-  }, [isAuthenticated, isAdmin, loading, router]);
+    if (loading) return;
+    if (!isAuthenticated || !isStaff) router.push('/auth/login');
+    // A page this account may not open (e.g. website pages for a quotation-only client): back to its dashboard.
+    else if (!mayOpen) router.replace('/admin');
+  }, [isAuthenticated, isStaff, mayOpen, loading, router]);
 
   if (loading) {
     return (
@@ -71,7 +84,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  if (!isAuthenticated || !isAdmin) {
+  if (!isAuthenticated || !isStaff || !mayOpen) {
     return null;
   }
 
@@ -97,9 +110,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         } md:translate-x-0 ${sidebarOpen ? 'w-64' : 'w-20'}`}
       >
         <div className={`flex items-center h-16 border-b dark:border-gray-700 ${sidebarOpen ? 'px-6' : 'px-4 justify-center'}`}>
-          <Link href="/admin" className="flex items-center gap-2">
-            <MapPin className="h-8 w-8 text-blue-600 flex-shrink-0" />
-            {sidebarOpen && <span className="text-xl font-bold whitespace-nowrap">Admin Panel</span>}
+          <Link href="/admin" className="flex min-w-0 items-center gap-2">
+            {isClient && user?.logo
+              ? <img src={user.logo} alt="" className="h-8 w-8 flex-shrink-0 rounded-lg object-contain" />
+              : <MapPin className="h-8 w-8 text-blue-600 flex-shrink-0" />}
+            {sidebarOpen && (
+              <span className="min-w-0">
+                <span className="block truncate text-lg font-bold leading-tight">{isClient ? user?.companyName || 'My Dashboard' : 'Admin Panel'}</span>
+                <span className="block truncate text-[11px] font-medium text-gray-500">
+                  {isClient ? (user?.access === 'full' ? 'Website + Quotations' : 'Quotation dashboard') : 'Super admin'}
+                </span>
+              </span>
+            )}
           </Link>
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -116,9 +138,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
 
         <nav className="p-4 space-y-1 overflow-y-auto h-[calc(100%-8rem)]">
-          {sidebarLinks.map((link) => {
+          {links.map((link, i) => {
             const isActive = link.href === '/admin' ? pathname === link.href : pathname.startsWith(link.href);
+            const heading = link.group && link.group !== links[i - 1]?.group ? link.group : null;
             return (
+              <React.Fragment key={link.href}>
+              {heading && sidebarOpen && <p className="px-4 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{heading}</p>}
+              {heading && !sidebarOpen && <div className="mx-3 my-2 border-t dark:border-gray-700" />}
               <Link
                 key={link.href}
                 href={link.href}
@@ -132,6 +158,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <link.icon className="h-5 w-5 flex-shrink-0" />
                 {sidebarOpen && <span className="font-medium whitespace-nowrap">{link.label}</span>}
               </Link>
+              </React.Fragment>
             );
           })}
         </nav>
@@ -148,7 +175,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </div>
             )}
             {sidebarOpen && (
-              <button onClick={() => { logout(); router.push('/auth/login'); }} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+              <button onClick={() => { logout(); router.push(isClient ? '/client/login' : '/auth/login'); }} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                 <LogOut className="h-4 w-4" />
               </button>
             )}

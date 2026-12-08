@@ -907,6 +907,23 @@
   height: 3.2mm;
 }
 
+.qd-hotel-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2mm;
+  margin-top: 1.5mm;
+  font-size: 8.5pt;
+  font-weight: 600;
+  color: var(--qd-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.6mm;
+}
+
+.qd-hotel-map svg {
+  width: 3.2mm;
+  height: 3.2mm;
+}
+
 /* ---------- inclusions / exclusions ---------- */
 
 .qd-inex {

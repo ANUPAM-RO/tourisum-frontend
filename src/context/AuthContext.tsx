@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '@/types';
 import authService from '@/services/authService';
+import { canEditWebsite, isClientUser, isStaffUser } from '@/lib/permissions';
 
 interface AuthContextType {
   user: User | null;
@@ -14,7 +15,14 @@ interface AuthContextType {
   updateProfile: (data: Partial<User>) => Promise<void>;
   toggleFavorite: (placeId: string) => Promise<void>;
   isAuthenticated: boolean;
+  /** The super admin. */
   isAdmin: boolean;
+  /** A client account registered by the super admin. */
+  isClient: boolean;
+  /** The super admin or a client: may use the dashboard. */
+  isStaff: boolean;
+  /** The super admin or a client with full website access. */
+  canEditWebsite: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -40,10 +48,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const response = await authService.getProfile();
       if (response.success && response.data) {
-        const favorites = (response.data as any).favorites || [];
+        const p = response.data as any;
+        const favorites = p.favorites || [];
         setUser((prev) => {
           if (!prev) return prev;
-          const updated = { ...prev, favorites };
+          // Fresh role and access, so a change the super admin made applies on the next page load.
+          const updated = {
+            ...prev, favorites, name: p.name ?? prev.name, role: p.role ?? prev.role,
+            ...(p.role === 'client' ? { access: p.access, status: p.status, username: p.username, companyName: p.companyName, logo: p.brand?.logo ?? '' } : {}),
+          };
           localStorage.setItem('user', JSON.stringify(updated));
           return updated;
         });
@@ -92,8 +105,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const response = await authService.updateProfile(data);
     if (response.success && response.data) {
       const { token: newToken, ...userData } = response.data as any;
-      setUser(userData);
-      localStorage.setItem('user', JSON.stringify(userData));
+      // A password change signs out older tokens, so keep the fresh one.
+      if (newToken) {
+        setToken(newToken);
+        localStorage.setItem('token', newToken);
+      }
+      setUser((prev) => {
+        const next = { ...prev, ...userData };
+        localStorage.setItem('user', JSON.stringify(next));
+        return next;
+      });
     }
   };
 
@@ -118,6 +139,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         toggleFavorite,
         isAuthenticated: !!token,
         isAdmin: user?.role === 'admin',
+        isClient: isClientUser(user),
+        isStaff: isStaffUser(user),
+        canEditWebsite: canEditWebsite(user),
       }}
     >
       {children}

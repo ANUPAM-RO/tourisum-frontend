@@ -19,6 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import api from '@/lib/api';
+import { oversizeMessage } from '@/lib/uploadLimits';
 
 interface StateItem {
   _id: string;
@@ -77,6 +78,8 @@ export default function AdminStatesPage() {
     input.onchange = async (e: any) => {
       const file = e.target.files[0];
       if (!file) return;
+      const tooBig = oversizeMessage([file]);
+      if (tooBig) { toast.error(tooBig); return; }
       setUploading(true);
       try {
         const formDataUpload = new FormData();
@@ -92,8 +95,8 @@ export default function AdminStatesPage() {
           }
           toast.success('Image uploaded!');
         }
-      } catch {
-        toast.error('Upload failed');
+      } catch (error: any) {
+        toast.error(error.response?.data?.message || 'Upload failed');
       } finally {
         setUploading(false);
       }

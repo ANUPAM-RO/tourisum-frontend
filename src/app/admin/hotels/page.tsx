@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import api from '@/lib/api';
+import { oversizeMessage } from '@/lib/uploadLimits';
 
 const AMENITIES = ['Free WiFi', 'Parking', 'Breakfast', 'Swimming Pool', 'Gym', 'Spa', 'Restaurant', 'Room Service', 'Laundry', 'Airport Shuttle'];
 
@@ -79,8 +80,10 @@ export default function AdminHotelsPage() {
     input.accept = 'image/*';
     input.multiple = true;
     input.onchange = async (e: any) => {
-      const files = Array.from(e.target.files);
+      const files = Array.from(e.target.files) as File[];
       if (!files.length) return;
+      const tooBig = oversizeMessage(files);
+      if (tooBig) { toast.error(tooBig); return; }
       setUploading(true);
       try {
         const fd = new FormData();
@@ -91,7 +94,7 @@ export default function AdminHotelsPage() {
           setFormData({ ...formData, images: [...formData.images, ...urls] });
           toast.success(`${urls.length} images uploaded!`);
         }
-      } catch { toast.error('Upload failed'); }
+      } catch (error: any) { toast.error(error.response?.data?.message || 'Upload failed'); }
       finally { setUploading(false); }
     };
     input.click();

@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import api from '@/lib/api';
+import { oversizeMessage } from '@/lib/uploadLimits';
 import { SHOW_STAYS } from '@/lib/features';
 
 interface CityItem {
@@ -109,6 +110,8 @@ export default function AdminCitiesPage() {
     input.onchange = async (e: any) => {
       const file = e.target.files[0];
       if (!file) return;
+      const tooBig = oversizeMessage([file]);
+      if (tooBig) { toast.error(tooBig); return; }
       setUploading(true);
       try {
         const fd = new FormData();
@@ -119,7 +122,7 @@ export default function AdminCitiesPage() {
           else setFormData({ ...formData, gallery: [...formData.gallery, res.data.data.url] });
           toast.success('Image uploaded!');
         }
-      } catch { toast.error('Upload failed'); }
+      } catch (error: any) { toast.error(error.response?.data?.message || 'Upload failed'); }
       finally { setUploading(false); }
     };
     input.click();

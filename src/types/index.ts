@@ -1,13 +1,117 @@
+export type ClientAccess = 'quotation' | 'full';
+export type ClientStatus = 'active' | 'inactive' | 'suspended';
+
 export interface User {
   _id: string;
   name: string;
   email: string;
-  role: 'user' | 'admin';
+  /** user: website visitor · admin: super admin · client: a business the super admin registered. */
+  role: 'user' | 'admin' | 'client';
   avatar?: string;
   phone?: string;
   favorites: string[];
   createdAt: string;
   updatedAt: string;
+  /** Clients only. */
+  access?: ClientAccess;
+  status?: ClientStatus;
+  username?: string;
+  companyName?: string;
+  logo?: string;
+}
+
+/** A client's company details, printed on their quotations instead of the site's. */
+export interface ClientBrand {
+  companyName: string;
+  logo: string;
+  website: string;
+  phone: string;
+  email: string;
+  address: string;
+  primaryColor: string;
+  accentColor: string;
+  aboutTitle: string;
+  aboutText: string;
+  aboutImage: string;
+  bank: { accountName: string; accountNumber: string; bankName: string; branch: string; ifsc: string; upiId: string; qrImage: string };
+}
+
+export interface ClientStats {
+  total: number;
+  draft: number;
+  sent: number;
+  confirmed: number;
+  cancelled: number;
+  images: number;
+  documents: number;
+  tours: number;
+  places: number;
+  lastActivity: string | null;
+}
+
+/** A client account as the super admin manages it. */
+export interface Client {
+  _id: string;
+  name: string;
+  email: string;
+  phone: string;
+  username: string;
+  companyName: string;
+  access: ClientAccess;
+  status: ClientStatus;
+  logo: string;
+  address: string;
+  brand: ClientBrand;
+  createdAt: string;
+  updatedAt: string;
+  stats?: ClientStats;
+}
+
+export interface ClientInput {
+  companyName: string;
+  name: string;
+  email: string;
+  phone: string;
+  username: string;
+  password?: string;
+  logo: string;
+  address: string;
+  status: ClientStatus;
+  access: ClientAccess;
+}
+
+export interface ActivityEntry {
+  _id: string;
+  action: string;
+  details: string;
+  createdAt: string;
+  quotation: string | null;
+  user: { _id: string; name: string; role: string } | null;
+  client: { _id: string; name: string; companyName: string } | string | null;
+}
+
+export interface ClientFileItem {
+  _id: string;
+  kind: 'image' | 'document';
+  name: string;
+  /** Images only; a document is opened through its download link. */
+  url: string | null;
+  fileType: string;
+  bytes: number;
+  quotation: { _id: string; quoteNumber: string; title: string } | null;
+  owner: { _id: string; name: string; companyName: string } | string | null;
+  createdAt: string;
+}
+
+export interface QuotationDashboard {
+  quotations: { total: number; draft: number; pending: number; approved: number; rejected: number; confirmedValue: number };
+  images: number;
+  documents: number;
+  recentQuotations: (Pick<Quotation, '_id' | 'quoteNumber' | 'title' | 'status' | 'coverImage' | 'price' | 'priceLabel' | 'durationNights' | 'durationDays' | 'updatedAt'> & {
+    guest: { name: string };
+    owner?: { _id: string; name: string; companyName: string } | null;
+  })[];
+  recentActivity: ActivityEntry[];
 }
 
 export interface State {
@@ -338,6 +442,10 @@ export interface TourHotel {
 
 export interface Tour {
   _id: string;
+  /** A client's private tour (populated with name and company in the super admin's list); unset for the site's own. */
+  owner?: { _id: string; name: string; companyName: string } | string | null;
+  /** Templates list only: the caller's own tour rather than a site tour. */
+  mine?: boolean;
   title: string;
   slug: string;
   tagline: string;
@@ -513,6 +621,7 @@ export interface QuotationDay {
 export interface QuotationHotel {
   name: string;
   location: string;
+  googleMapLink: string;
   image: string;
   starRating: number;
   nights: number;
@@ -538,6 +647,8 @@ export interface QuotationSections {
 /** A personalised tour quotation for one customer, printed as a branded PDF. */
 export interface Quotation {
   _id: string;
+  /** Owning client: populated with name and company in the super admin's lists; null for the admin's own. */
+  owner?: { _id: string; name: string; companyName: string } | string | null;
   quoteNumber: string;
   shareToken: string;
   status: QuotationStatus;

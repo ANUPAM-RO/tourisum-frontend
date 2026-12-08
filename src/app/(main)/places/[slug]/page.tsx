@@ -54,6 +54,7 @@ import { SHOW_STAYS } from '@/lib/features';
 import { useAuth } from '@/context/AuthContext';
 import placeService from '@/services/placeService';
 import api from '@/lib/api';
+import { oversizeMessage } from '@/lib/uploadLimits';
 import { formatRating, cn } from '@/lib/utils';
 import { InteractiveMap, MapMarker } from '@/components/map';
 import {
@@ -267,6 +268,8 @@ export default function PlacePage({ params }: { params: Promise<{ slug: string }
     input.onchange = async (e: any) => {
       const files = Array.from(e.target.files) as File[];
       if (!files.length) return;
+      const tooBig = oversizeMessage(files);
+      if (tooBig) { toast.error(tooBig); return; }
       setUploadingPhotos(true);
       try {
         const fd = new FormData();
@@ -276,8 +279,8 @@ export default function PlacePage({ params }: { params: Promise<{ slug: string }
           const urls = res.data.data.map((img: any) => img.url);
           setReviewPhotos((prev) => [...prev, ...urls]);
         }
-      } catch {
-        toast.error('Photo upload failed');
+      } catch (error: any) {
+        toast.error(error.response?.data?.message || 'Photo upload failed');
       } finally {
         setUploadingPhotos(false);
       }

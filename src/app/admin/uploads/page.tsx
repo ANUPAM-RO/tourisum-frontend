@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { toast } from 'sonner';
 import api from '@/lib/api';
+import { oversizeMessage } from '@/lib/uploadLimits';
 
 interface GalleryImage {
   id: string;
@@ -29,6 +30,8 @@ export default function AdminUploadsPage() {
     input.onchange = async (e: any) => {
       const files = Array.from(e.target.files) as File[];
       if (!files.length) return;
+      const tooBig = oversizeMessage(files);
+      if (tooBig) { toast.error(tooBig); return; }
       setUploading(true);
       try {
         const fd = new FormData();
@@ -45,8 +48,8 @@ export default function AdminUploadsPage() {
           setImages((prev) => [...uploaded, ...prev]);
           toast.success(`${uploaded.length} image(s) uploaded!`);
         }
-      } catch {
-        toast.error('Upload failed');
+      } catch (error: any) {
+        toast.error(error.response?.data?.message || 'Upload failed');
       } finally {
         setUploading(false);
       }
@@ -97,7 +100,7 @@ export default function AdminUploadsPage() {
               <Upload className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             )}
             <h3 className="text-lg font-semibold mb-2">{uploading ? 'Uploading...' : 'Drop images here or click to upload'}</h3>
-            <p className="text-sm text-gray-500">Supports: JPG, PNG, WEBP (Max 10MB each)</p>
+            <p className="text-sm text-gray-500">Supports: JPG, PNG, WEBP (Max 2 MB each)</p>
           </div>
         </CardContent>
       </Card>

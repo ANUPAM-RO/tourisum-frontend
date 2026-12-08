@@ -2,8 +2,10 @@ import api from '@/lib/api';
 import { ApiResponse, Quotation, QuotationInput, QuotationStatus, SiteSettings } from '@/types';
 
 export const quotationService = {
-  getAll: async (params?: { status?: QuotationStatus | 'all'; search?: string }) => {
-    const response = await api.get<ApiResponse<Quotation[]>>('/quotations', { params });
+  /** client (super admin only): a client id, or 'own'. from / to: created date, YYYY-MM-DD. */
+  getAll: async (params?: { status?: QuotationStatus | 'all'; search?: string; client?: string; from?: string; to?: string }) => {
+    const clean = Object.fromEntries(Object.entries(params ?? {}).filter(([, v]) => v && v !== 'all'));
+    const response = await api.get<ApiResponse<Quotation[]>>('/quotations', { params: clean });
     return response.data;
   },
 

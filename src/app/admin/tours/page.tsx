@@ -12,10 +12,19 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useMapPlaces } from '@/lib/hooks';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import { durationLabel, formatINR, formatTourDate } from '@/lib/tours';
 import tourService, { type TourInput } from '@/services/tourService';
 import type { Tour } from '@/types';
+
+/** The client a tour or place belongs to, for the super admin's list; null for the site's own. */
+const ownerName = (o: unknown) => (o && typeof o === 'object' ? ((o as { companyName?: string; name?: string }).companyName || (o as { name?: string }).name || 'Client') : null);
+
+/** A place that may go on a tour: the account's own places plus the site's published ones. */
+interface PlaceOption { _id: string; name: string; slug: string; image: string | null; state?: { name: string; slug: string }; mine: boolean }
+
 
 interface DepartureRow { _id?: string; startDate: string; seatsTotal: number; seatsBooked: number }
 interface DayRow { title: string; description: string; meals: string; stay: string }
@@ -115,7 +124,12 @@ export default function AdminToursPage() {
   const [form, setForm] = useState<TourForm>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [placeFilter, setPlaceFilter] = useState('');
-  const { data: allPlaces = [] } = useMapPlaces();
+  const { isClient } = useAuth();
+  const { data: allPlaces = [] } = useQuery({
+    queryKey: ['tour-place-options'],
+    queryFn: async () => (await api.get('/places/admin/options')).data.data as PlaceOption[],
+    staleTime: 60 * 1000,
+  });
   const router = useRouter();
 
   const load = async () => {
@@ -371,7 +385,7 @@ export default function AdminToursPage() {
                             onChange={(e) => set('places', e.target.checked ? [...form.places, p._id] : form.places.filter((id) => id !== p._id))}
                           />
                           <span className="truncate">{p.name}</span>
-                          <span className="ml-auto text-xs text-gray-400 truncate">{p.state?.name}</span>
+                          <span className="ml-auto text-xs text-gray-400 truncate">{isClient && p.mine ? 'Your place · ' : ''}{p.state?.name}</span>
                         </label>
                       ))}
                     </div>
@@ -422,7 +436,11 @@ export default function AdminToursPage() {
                         <td className="py-4 px-6">
                           <div className="flex items-center gap-3">
                             {t.coverImage && <img src={t.coverImage} alt="" className="w-12 h-12 rounded-lg object-cover" />}
-                            <div><p className="font-medium">{t.title}</p><p className="text-sm text-gray-500">{t.places.length} places · {t.itinerary.length} days planned</p></div>
+                            <div>
+                              <p className="font-medium">{t.title}</p>
+                              <p className="text-sm text-gray-500">{t.places.length} places · {t.itinerary.length} days planned</p>
+                              {!isClient && ownerName(t.owner) && <span className="mt-0.5 inline-block rounded bg-blue-50 px-1.5 text-[11px] font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">{ownerName(t.owner)}</span>}
+                            </div>
                           </div>
                         </td>
                         <td className="py-4 px-6 text-sm">{durationLabel(t)}</td>
@@ -447,7 +465,8 @@ export default function AdminToursPage() {
                         </td>
                         <td className="py-4 px-6">
                           <div className="flex gap-1">
-                            <IconAction label="View on website" onClick={() => window.open(`/tours/${t.slug}`, '_blank')}><Eye /></IconAction>
+                            {/* A client's tours are private: only the site's own tours have a public page. */}
+                            {!t.owner && <IconAction label="View on website" onClick={() => window.open(`/tours/${t.slug}`, '_blank')}><Eye /></IconAction>}
                             <IconAction label="Create PDF quotation" onClick={() => router.push(`/admin/quotations/new?tour=${t._id}`)}><FileDown /></IconAction>
                             <IconAction label="Edit tour" onClick={() => openEdit(t)}><Edit /></IconAction>
                             <IconAction label="Delete" danger onClick={() => handleDelete(t)}><Trash2 /></IconAction>
